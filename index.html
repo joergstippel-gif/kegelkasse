@@ -160,7 +160,7 @@ const PEN=[['Gosse','Gosse',0.2],['Klingel','Klingel',1.5],['Lustwurf','Lust',1.
 const GAMES=[0.25,0.5,1,1.5];
 const UNENT=9,NEUN=7;
 const KEY='kegelkasse-v1';
-const DEF=[];
+const DEF=['Torsten','York','Darky','Kippi','Üümi','Hövel','Marco','Royal TS.','Patti','Effe','Raoul'].map(n=>[n,false]);
 const STL={da:'Da',fehlt:'Fehlt',frei:'Frei'};
 const zahltSchnitt=p=>p.status!=='da'&&!p.guest;
 const $=id=>document.getElementById(id);
@@ -171,6 +171,7 @@ const fresh=()=>({date:today(),penPrice:PEN.map(p=>p[2]),gamePrice:GAMES.slice()
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.players))S=fresh();
+else{S={...fresh(),...S};if(!S.players.length)S.players=DEF.map(([n,g])=>mk(n,g))}
 let undo=[],mode=1;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const r2=x=>Math.round((x+Number.EPSILON)*100)/100;
@@ -233,7 +234,7 @@ function renderE(){
   $('att').innerHTML=S.players.map(p=>`<div class="prow"><span class="pn">${esc(p.name)}${p.guest?'<em>Gast</em>':''}</span><div class="seg">${Object.keys(STL).map(s=>`<button data-a="status" data-id="${p.id}" data-s="${s}" class="${p.status===s?'on':''}">${STL[s]}</button>`).join('')}</div>${p.status==='fehlt'?`<label class="unent"><input type="checkbox" data-a="unent" data-id="${p.id}" ${p.pen[UNENT]?'checked':''}>unentschuldigt (+${eur(S.penPrice[UNENT])})</label>`:''}</div>`).join('')||'<p class="hint">Noch keine Mitglieder. Lege sie unten unter „Mitglieder bearbeiten“ an.</p>';
   if(!S.players.length)$('memBox').open=true;
   $('mem').innerHTML=S.players.map(p=>`<div class="erow"><input type="text" value="${esc(p.name)}" data-a="rename" data-id="${p.id}" aria-label="Name"><label><input type="checkbox" data-a="guest" data-id="${p.id}" ${p.guest?'checked':''}>Gast</label><button class="x" data-a="del" data-id="${p.id}" aria-label="${esc(p.name)} entfernen">×</button></div>`).join('')+
-   `<div class="erow"><input type="text" id="newName" placeholder="Neuer Name"><label><input type="checkbox" id="newGuest">Gast</label><button class="x" data-a="addp" aria-label="Hinzufügen">+</button></div>`;
+   `<div class="erow"><input type="text" id="newName" placeholder="Neuer Name"><label><input type="checkbox" id="newGuest">Gast</label><button class="x" data-a="addp" aria-label="Hinzufügen">+</button></div>`+(DEF.some(([n])=>!S.players.some(p=>p.name===n))?`<button class="btn" style="margin-top:10px" data-a="defs">Standard-Mitglieder ergänzen</button>`:'');
   $('prices').innerHTML=`<div class="prices">${PEN.map((x,i)=>`<label for="pp${i}">${esc(x[0])}</label><input type="number" id="pp${i}" step="0.05" min="0" inputmode="decimal" data-a="price" data-k="penPrice" data-i="${i}" value="${S.penPrice[i]}">`).join('')}${S.gamePrice.map((g,i)=>`<label for="gp${i}">Spiel-Einsatz ${i+1}</label><input type="number" id="gp${i}" step="0.05" min="0" inputmode="decimal" data-a="price" data-k="gamePrice" data-i="${i}" value="${g}">`).join('')}</div>`;
 }
 
@@ -366,6 +367,7 @@ document.addEventListener('click',e=>{
   else if(a==='undo'){const u=undo.pop();if(u){const p=pById(u.id);if(p)p[u.k][u.i]=Math.max(0,p[u.k][u.i]-u.d);save();render()}}
   else if(a==='status'){const p=pById(id);p.status=b.dataset.s;if(p.status!=='fehlt')p.pen[UNENT]=0;save();render()}
   else if(a==='del'){const p=pById(id);if(confirm(`${p.name} wirklich entfernen?`)){S.players=S.players.filter(x=>x.id!==id);undo=undo.filter(u=>u.id!==id);save();render()}}
+  else if(a==='defs'){const add=DEF.filter(([n])=>!S.players.some(q=>q.name===n));add.forEach(([n,g])=>S.players.push(mk(n,g)));save();render();toast(add.length+' Mitglieder ergänzt')}
   else if(a==='addp'){const nm=$('newName').value.trim();if(!nm){$('newName').focus();return}S.players.push(mk(nm,$('newGuest').checked));const np=S.players[S.players.length-1];np.status='da';save();render();toast(nm+' hinzugefügt')}
   else if(a==='reset'){if(confirm('Neuen Kegelabend beginnen? Alle Striche werden gelöscht.')){S.players.forEach(p=>{p.pen=PEN.map(()=>0);p.games=GAMES.map(()=>0);p.div=0;p.status=p.guest?'frei':'da'});S.date=today();S.view='abend';undo=[];save();render();toast('Neuer Abend angelegt')}}
   else if(a==='xlsx-share')shareXlsx();
