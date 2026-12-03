@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#b3202a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<title>Kegelkasse</title>
+<style>
+/* VOICE: Vereinsabend – direkt, griffig, gut lesbar mit Bier in der Hand.
+   IDEA: die Strichliste des Kassenwarts, als große Tipp-Felder.
+   PICTURE: das Raster der Strafen selbst, mit großen Zählern.
+   COLOUR and TYPE: Kegel-Rot als Band, neutrales Grau/Weiß, Barlow Condensed für Zahlen.
+   LAYOUT: rotes Kopfband mit Tagessumme, Spieler-Leiste, Raster, Tab-Leiste unten. */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#121315);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#17191c,#eceef0);--mut:light-dark(#61666d,#9aa0a7);--line:light-dark(#dde0e4,#2c2f33);--red:#b3202a;--redl:light-dark(#fbe9ea,#3a1a1d);--ok:light-dark(#1f7a4d,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(140px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+.num,.top strong,.ct,h1{font-family:"Barlow Condensed",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.top{background:var(--red);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;position:sticky;top:0;z-index:5}
+.top h1{margin:0;font-size:28px;line-height:1;letter-spacing:.2px}
+.top small{display:block;opacity:.85;font-size:13px}
+.top .tot{text-align:right}.top strong{font-size:32px;line-height:1;white-space:nowrap}
+main{max-width:900px;margin:0 auto;padding:0 12px}
+.view{display:none}.view.on{display:block}
+h2{font-size:15px;font-weight:600;color:var(--mut);margin:18px 4px 8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 14px;min-height:52px;text-align:left}
+.chip b{display:block;font-weight:600}.chip span{font-size:13px;color:var(--mut);white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip.on span{color:inherit;opacity:.75}
+.cur{display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:14px;padding:12px 16px;margin-top:10px;border:1px solid var(--line)}
+.cur b{font-size:22px;display:block;line-height:1.1}.cur small{color:var(--mut);font-size:13px}
+.cur strong{font-size:34px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.tile{position:relative}
+.tile .plus{width:100%;min-height:92px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;text-align:left;transition:transform .08s}
+.tile .plus:active{transform:scale(.97)}
+.tile.on .plus{background:var(--redl);border-color:var(--red)}
+.nm{font-weight:600;font-size:15px;grid-column:1/3;padding-right:34px}
+.pr{font-size:13px;color:var(--mut);align-self:end}
+.ct{font-size:38px;line-height:.9;font-weight:700;align-self:end;color:var(--red)}
+.minus{position:absolute;top:6px;right:6px;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:22px;line-height:1}
+.divrow{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px}
+.divrow label{flex:1;font-weight:600;font-size:15px}
+input[type=number],input[type=text],input[type=date]{font-size:16px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;min-height:44px}
+input[type=number]{width:110px;text-align:right}
+.empty{background:var(--card);border-radius:14px;padding:24px;text-align:center;color:var(--mut);margin-top:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:0;width:100%;background:var(--card);border-radius:12px;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;font-size:12px;color:var(--mut);vertical-align:bottom}
+th small{display:block;font-weight:400}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+.mx td.c{min-width:44px;height:44px;padding:0;cursor:pointer;text-align:center;font-family:"Barlow Condensed",sans-serif;font-size:20px;font-weight:700;color:var(--red);user-select:none}
+.mx td.c:active{background:var(--redl)}
+.mx td.c.z{color:var(--line)}
+tr.sum td{font-weight:700;border-bottom:0}
+.mode{display:flex;gap:8px;align-items:center;margin:12px 2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:8px 12px;min-height:40px;font-size:14px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.fig small{color:var(--mut);font-size:13px;display:block}.fig b{font-size:30px;font-family:"Barlow Condensed",sans-serif;white-space:nowrap}
+.fig.big{background:var(--red);color:#fff;border-color:var(--red)}.fig.big small{color:#fff;opacity:.85}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.btn{border:0;border-radius:12px;padding:12px 16px;min-height:48px;background:var(--ink);color:var(--bg);font-weight:600}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.warn{background:var(--red);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 12px;margin-top:8px}
+.prow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.pn{flex:1 1 120px;font-weight:600}.pn em{font-style:normal;font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px;font-weight:500}
+.unent{flex-basis:100%;font-size:14px;color:var(--mut);display:flex;gap:8px;align-items:center;min-height:36px}
+.unent input,.erow input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+.hint{font-size:13px;color:var(--mut);margin:6px 4px}
+details{margin-top:8px}summary{cursor:pointer;font-weight:600;padding:12px 4px;min-height:44px}
+.erow{display:flex;gap:8px;align-items:center;padding:6px 0}.erow input[type=text]{flex:1}
+.erow label{display:flex;gap:6px;align-items:center;font-size:14px}
+.x{border:1px solid var(--line);background:var(--card);border-radius:10px;width:44px;height:44px}
+.prices{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:6px 0}
+.undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 14px;display:none;gap:10px;align-items:center;font-size:14px;box-shadow:0 6px 20px #0004;max-width:calc(100% - 24px);z-index:6}
+.undo.on{display:flex}.undo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.undo button{border:0;background:#f2b705;color:#17191c;border-radius:9px;padding:8px 12px;font-weight:600;min-height:40px;flex:none}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{border:0;background:none;padding:10px 4px;min-height:60px;font-size:13px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
+.tabs button.on{color:var(--red)}
+.toast{position:fixed;top:calc(80px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:9}
+@media(prefers-reduced-motion:reduce){.tile .plus{transition:none}}
+@media(max-width:380px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.top strong{font-size:26px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>Kegelkasse</h1><small id="hDate"></small></div>
+  <div class="tot"><small>Heute zu zahlen</small><strong id="hTotal">0,00 €</strong></div>
+</header>
+
+<main>
+  <section class="view" id="v-zaehlen">
+    <div class="chips" id="chips"></div>
+    <div id="zBody"></div>
+  </section>
+
+  <section class="view" id="v-tabelle">
+    <div class="mode"><span class="hint">Feld antippen:</span>
+      <div class="seg"><button data-a="mode" data-m="1" class="on">+1</button><button data-a="mode" data-m="-1">−1</button></div>
+    </div>
+    <div class="scroll" id="mx"></div>
+    <p class="hint">Antippen zählt je nach Modus eins dazu oder ab. Die Spiel-Spalten zählen die Anzahl der Spiele zum jeweiligen Einsatz.</p>
+  </section>
+
+  <section class="view" id="v-abrechnung">
+    <div class="figs" id="figs"></div>
+    <div class="btns">
+      <button class="btn" data-a="xlsx-share">Excel-Datei teilen</button>
+      <button class="btn alt" data-a="xlsx-dl">Excel herunterladen</button>
+      <button class="btn alt" data-a="text">Als Text teilen</button>
+    </div>
+    <div class="scroll" id="abr"></div>
+    <p class="hint">Wer „fehlt“, zahlt den Schnitt: Summe aller Strafen und Spiele geteilt durch die Anzahl der anwesenden Kegler. Eine „Alle Neun“ zahlen alle anderen Anwesenden, der Werfer nicht.</p>
+  </section>
+
+  <section class="view" id="v-abend">
+    <h2>Datum</h2>
+    <div class="card"><div class="erow"><input type="date" id="date" data-a="date"></div></div>
+    <h2>Wer ist da?</h2>
+    <p class="hint">Da = kegelt mit · Fehlt = zahlt den Schnitt · Frei = zahlt nichts (z. B. Gast nicht da)</p>
+    <div class="card" id="att"></div>
+    <details id="memBox"><summary>Mitglieder bearbeiten</summary><div class="card" id="mem"></div></details>
+    <details><summary>Preise</summary><div class="card" id="prices"></div></details>
+    <div class="btns"><button class="btn warn" data-a="reset">Neuer Kegelabend</button></div>
+    <p class="hint">„Neuer Kegelabend“ setzt alle Striche auf null und das Datum auf heute. Mitglieder und Preise bleiben. Exportiere vorher die Abrechnung.</p>
+  </section>
+</main>
+
+<div class="undo" id="undo"><span id="undoT"></span><button data-a="undo">Rückgängig</button></div>
+<div class="toast" id="toast"></div>
+
+<nav class="tabs">
+  <button data-a="tab" data-v="zaehlen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Zählen</button>
+  <button data-a="tab" data-v="tabelle"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg>Tabelle</button>
+  <button data-a="tab" data-v="abrechnung"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Abrechnung</button>
+  <button data-a="tab" data-v="abend"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg>Abend</button>
+</nav>
+
+<script>
+{
+const PEN=[['Gosse','Gosse',0.2],['Klingel','Klingel',1.5],['Lustwurf','Lust',1.5],['Teppichwurf','Teppich',2.5],['Bahn betreten','Bahn',2.5],['Kugel bringen','Kugel',2.5],['Schnapszahl','Schnaps',1.5],['Alle Neun geworfen','Alle 9',1],['Pflicht nicht erfüllt','Pflicht',5],['Unentsch. gefehlt','Gefehlt',10]];
+const GAMES=[0.25,0.5,1,1.5];
+const UNENT=9,NEUN=7;
+const KEY='kegelkasse-v1';
+const DEF=[];
+const STL={da:'Da',fehlt:'Fehlt',frei:'Frei'};
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let uid=Date.now();
+const mk=(name,guest)=>({id:'p'+(uid++).toString(36),name,guest:!!guest,status:guest?'frei':'da',pen:PEN.map(()=>0),games:GAMES.map(()=>0),div:0});
+const fresh=()=>({date:today(),penPrice:PEN.map(p=>p[2]),gamePrice:GAMES.slice(),players:DEF.map(([n,g])=>mk(n,g)),sel:null,view:'zaehlen'});
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.players))S=fresh();
+let undo=[],mode=1;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const r2=x=>Math.round((x+Number.EPSILON)*100)/100;
+const eur=x=>r2(x).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pById=id=>S.players.find(p=>p.id===id);
+const deDate=iso=>{const [y,m,d]=(iso||'').split('-');return d?`${d}.${m}.${y}`:''};
+
+function calc(){
+  // Alle Neun: der Werfer zahlt nicht, jeder andere Anwesende zahlt je Wurf den Preis
+  const neunGesamt=S.players.reduce((a,p)=>a+p.pen[NEUN],0);
+  const rows=S.players.map(p=>{
+    const neun=p.status==='da'?neunGesamt-p.pen[NEUN]:0;
+    const oben=r2(p.pen.reduce((a,n,i)=>a+(i===NEUN?neun:n)*S.penPrice[i],0));
+    const unten=r2((+p.div||0)+p.games.reduce((a,n,i)=>a+n*S.gamePrice[i],0));
+    return{p,neun,oben,unten,summe:r2(oben+unten)};
+  });
+  const anzahl=S.players.filter(p=>p.status==='da').length;
+  const spiel=r2(rows.reduce((a,r)=>a+r.summe,0));
+  const schnitt=anzahl?r2(spiel/anzahl):0;
+  rows.forEach(r=>{r.schnitt=r.p.status==='fehlt'?schnitt:0;r.zahlen=r2(r.summe+r.schnitt);r.anteil=spiel?r.summe/spiel:0});
+  return{rows,anzahl,spiel,schnitt,gesamt:r2(rows.reduce((a,r)=>a+r.zahlen,0))};
+}
+const present=()=>S.players.filter(p=>p.status==='da');
+
+function tile(kind,i,name,price,n){
+  return `<div class="tile${n?' on':''}"><button class="plus" data-a="add" data-k="${kind}" data-i="${i}"><span class="nm">${esc(name)}</span><span class="pr">${esc(price)}</span><span class="ct">${n||''}</span></button>${n?`<button class="minus" data-a="sub" data-k="${kind}" data-i="${i}" aria-label="${esc(name)} eins weniger">−</button>`:''}</div>`;
+}
+
+function renderZ(c){
+  const pr=present();
+  if(!pr.find(p=>p.id===S.sel))S.sel=pr[0]?.id||null;
+  $('chips').innerHTML=pr.map(p=>{const r=c.rows.find(x=>x.p===p);return `<button class="chip${p.id===S.sel?' on':''}" data-a="sel" data-id="${p.id}"><b>${esc(p.name)}</b><span>${eur(r.summe)}</span></button>`}).join('');
+  const p=pById(S.sel);
+  if(!p){$('zBody').innerHTML=`<div class="empty">${S.players.length?'Niemand ist als „Da“ markiert.':'Noch keine Mitglieder angelegt.'}<br><button class="btn" style="margin-top:12px" data-a="tab" data-v="abend">${S.players.length?'Anwesenheit eintragen':'Mitglieder anlegen'}</button></div>`;return}
+  const r=c.rows.find(x=>x.p===p);
+  $('zBody').innerHTML=`<div class="cur"><div><b>${esc(p.name)}</b><small>Strafen ${eur(r.oben)} · Spiele ${eur(r.unten)}${r.neun?` · davon ${r.neun}× Alle Neun anderer`:''}</small></div><strong class="num">${eur(r.summe)}</strong></div>
+  <h2>Strafen</h2><div class="grid">${PEN.map((x,i)=>tile('pen',i,x[0],i===NEUN?`andere zahlen je ${eur(S.penPrice[i])}`:eur(S.penPrice[i]),p.pen[i])).join('')}</div>
+  <h2>Spiele (Anzahl je Einsatz)</h2><div class="grid">${S.gamePrice.map((g,i)=>tile('games',i,'Spiel zu '+eur(g),eur(g),p.games[i])).join('')}</div>
+  <div class="divrow"><label for="div">Div. Spiele (Betrag in €)</label><input type="number" id="div" inputmode="decimal" step="0.05" min="0" data-a="div" value="${+p.div||''}" placeholder="0,00"></div>`;
+  const on=$('chips').querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+
+function renderT(c){
+  const pr=present();
+  if(!pr.length){$('mx').innerHTML='<div class="empty">Niemand ist als „Da“ markiert.</div>';return}
+  const cols=[...PEN.map((x,i)=>({k:'pen',i,l:x[1],pr:S.penPrice[i]})),...S.gamePrice.map((g,i)=>({k:'games',i,l:'Spiel',pr:g}))];
+  $('mx').innerHTML=`<table class="mx"><thead><tr><th>Name</th>${cols.map(x=>`<th>${esc(x.l)}<small>${eur(x.pr)}</small></th>`).join('')}<th>Summe</th></tr></thead><tbody>${pr.map(p=>{const r=c.rows.find(x=>x.p===p);return `<tr><td>${esc(p.name)}</td>${cols.map(x=>{const n=p[x.k][x.i];return `<td class="c${n?'':' z'}" data-a="cell" data-id="${p.id}" data-k="${x.k}" data-i="${x.i}">${n||'·'}</td>`}).join('')}<td class="num">${eur(r.summe)}</td></tr>`}).join('')}</tbody></table>`;
+  document.querySelectorAll('[data-a=mode]').forEach(b=>b.classList.toggle('on',+b.dataset.m===mode));
+}
+
+function renderA(c){
+  $('figs').innerHTML=`<div class="fig big"><small>Gesamt zu zahlen</small><b>${eur(c.gesamt)}</b></div><div class="fig"><small>Strafen + Spiele</small><b>${eur(c.spiel)}</b></div><div class="fig"><small>Anzahl Kegler</small><b>${c.anzahl}</b></div><div class="fig"><small>Schnitt</small><b>${eur(c.schnitt)}</b></div>`;
+  const rows=c.rows.filter(r=>r.p.status!=='frei'||r.zahlen);
+  $('abr').innerHTML=`<table><thead><tr><th>Name</th><th>Strafen</th><th>Spiele</th><th>Summe</th><th>Schnitt</th><th>Zu zahlen</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.p.name)}${r.p.status==='fehlt'?' <small style="color:var(--mut)">(fehlt)</small>':''}</td><td>${eur(r.oben)}</td><td>${eur(r.unten)}</td><td>${eur(r.summe)}</td><td>${r.schnitt?eur(r.schnitt):'–'}</td><td><b>${eur(r.zahlen)}</b></td></tr>`).join('')}<tr class="sum"><td>Gesamt</td><td></td><td></td><td>${eur(c.spiel)}</td><td></td><td>${eur(c.gesamt)}</td></tr></tbody></table>`;
+}
+
+function renderE(){
+  $('date').value=S.date;
+  $('att').innerHTML=S.players.map(p=>`<div class="prow"><span class="pn">${esc(p.name)}${p.guest?'<em>Gast</em>':''}</span><div class="seg">${Object.keys(STL).map(s=>`<button data-a="status" data-id="${p.id}" data-s="${s}" class="${p.status===s?'on':''}">${STL[s]}</button>`).join('')}</div>${p.status==='fehlt'?`<label class="unent"><input type="checkbox" data-a="unent" data-id="${p.id}" ${p.pen[UNENT]?'checked':''}>unentschuldigt (+${eur(S.penPrice[UNENT])})</label>`:''}</div>`).join('')||'<p class="hint">Noch keine Mitglieder. Lege sie unten unter „Mitglieder bearbeiten“ an.</p>';
+  if(!S.players.length)$('memBox').open=true;
+  $('mem').innerHTML=S.players.map(p=>`<div class="erow"><input type="text" value="${esc(p.name)}" data-a="rename" data-id="${p.id}" aria-label="Name"><label><input type="checkbox" data-a="guest" data-id="${p.id}" ${p.guest?'checked':''}>Gast</label><button class="x" data-a="del" data-id="${p.id}" aria-label="${esc(p.name)} entfernen">×</button></div>`).join('')+
+   `<div class="erow"><input type="text" id="newName" placeholder="Neuer Name"><label><input type="checkbox" id="newGuest">Gast</label><button class="x" data-a="addp" aria-label="Hinzufügen">+</button></div>`;
+  $('prices').innerHTML=`<div class="prices">${PEN.map((x,i)=>`<label for="pp${i}">${esc(x[0])}</label><input type="number" id="pp${i}" step="0.05" min="0" inputmode="decimal" data-a="price" data-k="penPrice" data-i="${i}" value="${S.penPrice[i]}">`).join('')}${S.gamePrice.map((g,i)=>`<label for="gp${i}">Spiel-Einsatz ${i+1}</label><input type="number" id="gp${i}" step="0.05" min="0" inputmode="decimal" data-a="price" data-k="gamePrice" data-i="${i}" value="${g}">`).join('')}</div>`;
+}
+
+function render(){
+  const c=calc();
+  $('hDate').textContent=deDate(S.date);
+  $('hTotal').textContent=eur(c.gesamt);
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+S.view));
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+  if(S.view==='zaehlen')renderZ(c);
+  if(S.view==='tabelle')renderT(c);
+  if(S.view==='abrechnung')renderA(c);
+  if(S.view==='abend')renderE();
+  const u=undo[undo.length-1];
+  $('undo').classList.toggle('on',!!u&&(S.view==='zaehlen'||S.view==='tabelle'));
+  if(u)$('undoT').textContent=u.label;
+}
+
+function change(id,k,i,d){
+  const p=pById(id);if(!p)return;
+  const v=Math.max(0,p[k][i]+d);if(v===p[k][i])return;
+  p[k][i]=v;
+  const what=k==='pen'?PEN[i][0]:'Spiel '+eur(S.gamePrice[i]);
+  undo.push({id,k,i,d,label:`${p.name}: ${what} ${d>0?'+1':'−1'}`});
+  if(undo.length>50)undo.shift();
+  try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+  save();render();
+}
+let toastT;
+function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>el.style.display='none',1800)}
+
+/* ---------- Excel export (xlsx without library) ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name),d=enc.encode(f.data),crc=crc32(d);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);
+    h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(h.buffer),nm,d);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);
+    c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nm);
+    off+=30+nm.length+d.length;
+  }
+  const size=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const COL=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function buildXlsx(){
+  const c=calc(),P=S.players,n=P.length,cells={};
+  const put=(col,row,x)=>{(cells[row]=cells[row]||[]).push([col,x])};
+  const str=(col,row,v,s=0)=>put(col,row,`<c r="${COL(col)}${row}" t="inlineStr"${s?` s="${s}"`:''}><is><t xml:space="preserve">${xe(v)}</t></is></c>`);
+  const num=(col,row,v,s=0)=>put(col,row,`<c r="${COL(col)}${row}"${s?` s="${s}"`:''}><v>${v}</v></c>`);
+  const fx=(col,row,f,v,s=0)=>put(col,row,`<c r="${COL(col)}${row}"${s?` s="${s}"`:''}><f>${xe(f)}</f><v>${v}</v></c>`);
+  // obere Tabelle: Strafen
+  PEN.forEach((x,i)=>{str(1+i,2,i===NEUN?'Alle Neun (zahlt mit)':x[0],1);num(1+i,3,S.penPrice[i],2)});
+  str(0,3,'Name',1);str(11,3,'Summe',1);
+  P.forEach((p,k)=>{const r=4+k;str(0,r,p.name+(p.guest?' (GAST)':''));
+    p.pen.forEach((v,i)=>{if(i===NEUN)v=c.rows[k].neun;if(v)num(1+i,r,v)});
+    fx(11,r,PEN.map((x,i)=>`${COL(1+i)}${r}*${COL(1+i)}$3`).join('+'),c.rows[k].oben,2)});
+  // untere Tabelle: Spiele + Abrechnung
+  const h=4+n+2,t=h+1+n;
+  str(0,h,'Name',1);str(1,h,'div. Spiele (€)',1);
+  S.gamePrice.forEach((g,i)=>num(3+i,h,g,4));
+  ['unten:','oben:','Summe:','Schnitt:','Anteil','zu zahlen:','Status'].forEach((l,i)=>str(7+i,h,l,1));
+  P.forEach((p,k)=>{const q=h+1+k,R=c.rows[k];str(0,q,p.name+(p.guest?' (GAST)':''));
+    if(+p.div)num(1,q,+p.div,2);
+    p.games.forEach((v,i)=>{if(v)num(3+i,q,v)});
+    fx(7,q,`B${q}+`+S.gamePrice.map((g,i)=>`${COL(3+i)}${q}*${COL(3+i)}$${h}`).join('+'),R.unten,2);
+    fx(8,q,`L${4+k}`,R.oben,2);fx(9,q,`H${q}+I${q}`,R.summe,2);
+    if(p.status==='fehlt')fx(10,q,'ROUND($Q$5,2)',R.schnitt,2);else num(10,q,0,2);
+    fx(11,q,`IF($J$${t}=0,0,J${q}/$J$${t})`,R.anteil,5);fx(12,q,`J${q}+K${q}`,R.zahlen,2);
+    str(13,q,p.status==='fehlt'?'fehlt':p.status==='da'?'da':'frei')});
+  str(8,t,'GESAMT:',1);fx(9,t,`SUM(J${h+1}:J${t-1})`,c.spiel,4);fx(12,t,`SUM(M${h+1}:M${t-1})`,c.gesamt,4);
+  // Seitenblock
+  const [y,m,d]=S.date.split('-').map(Number);
+  str(15,3,'DATUM:',1);num(16,3,(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5,3);
+  str(15,4,'Anzahl Kegler:',1);fx(16,4,`COUNTIF(N${h+1}:N${t-1},"da")`,c.anzahl);
+  str(15,5,'Schnitt:',1);fx(16,5,`IF(Q4=0,0,J${t}/Q4)`,c.anzahl?c.spiel/c.anzahl:0,4);
+  str(15,6,'Gesamt:',1);fx(16,6,`M${t}`,c.gesamt,4);
+  const werfer=P.filter(p=>p.pen[NEUN]).map(p=>p.name+(p.pen[NEUN]>1?` (${p.pen[NEUN]}×)`:''));
+  if(werfer.length){str(15,8,'Alle Neun geworfen:',1);str(16,8,werfer.join(', '))}
+  const rows=Object.keys(cells).map(Number).sort((a,b)=>a-b).map(r=>`<row r="${r}">${cells[r].sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')}</row>`).join('');
+  const widths=[16,9,9,10,11,11,11,11,9,9,10,10,11,8,3,15,12];
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData></worksheet>`;
+  const NS='http://schemas.openxmlformats.org';
+  return zip([
+    {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`},
+    {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><sheets><sheet name="Tabelle1" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="165" formatCode="dd.mm.yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+    {name:'xl/worksheets/sheet1.xml',data:sheet}
+  ]);
+}
+const fname=()=>`Abrechnung Kegeln ${S.date.replace(/-/g,'')}.xlsx`;
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)}
+async function shareXlsx(){
+  const blob=buildXlsx(),name=fname(),file=new File([blob],name,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
+  download(blob,name);
+}
+function summaryText(){
+  const c=calc();
+  return [`Kegeln ${deDate(S.date)}`,`Kegler: ${c.anzahl} · Schnitt: ${eur(c.schnitt)}`,'',
+    ...c.rows.filter(r=>r.zahlen).map(r=>`${r.p.name}${r.p.status==='fehlt'?' (fehlt)':''}: ${eur(r.zahlen)}`),'',`Gesamt: ${eur(c.gesamt)}`].join('\n');
+}
+async function shareText(){
+  const t=summaryText();
+  if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(t);toast('Text kopiert')}catch(e){toast('Teilen nicht möglich')}
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.tagName==='INPUT')return;
+  const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k,i=+b.dataset.i;
+  if(a==='tab'){S.view=b.dataset.v;save();render();scrollTo(0,0)}
+  else if(a==='sel'){S.sel=id;save();render()}
+  else if(a==='add')change(S.sel,k,i,1);
+  else if(a==='sub')change(S.sel,k,i,-1);
+  else if(a==='cell')change(id,k,i,mode);
+  else if(a==='mode'){mode=+b.dataset.m;render()}
+  else if(a==='undo'){const u=undo.pop();if(u){const p=pById(u.id);if(p)p[u.k][u.i]=Math.max(0,p[u.k][u.i]-u.d);save();render()}}
+  else if(a==='status'){const p=pById(id);p.status=b.dataset.s;if(p.status!=='fehlt')p.pen[UNENT]=0;save();render()}
+  else if(a==='del'){const p=pById(id);if(confirm(`${p.name} wirklich entfernen?`)){S.players=S.players.filter(x=>x.id!==id);undo=undo.filter(u=>u.id!==id);save();render()}}
+  else if(a==='addp'){const nm=$('newName').value.trim();if(!nm){$('newName').focus();return}S.players.push(mk(nm,$('newGuest').checked));const np=S.players[S.players.length-1];np.status='da';save();render();toast(nm+' hinzugefügt')}
+  else if(a==='reset'){if(confirm('Neuen Kegelabend beginnen? Alle Striche werden gelöscht.')){S.players.forEach(p=>{p.pen=PEN.map(()=>0);p.games=GAMES.map(()=>0);p.div=0;p.status=p.guest?'frei':'da'});S.date=today();S.view='abend';undo=[];save();render();toast('Neuer Abend angelegt')}}
+  else if(a==='xlsx-share')shareXlsx();
+  else if(a==='xlsx-dl')download(buildXlsx(),fname());
+  else if(a==='text')shareText();
+});
+document.addEventListener('change',e=>{
+  const el=e.target,a=el.dataset.a;if(!a)return;const p=pById(el.dataset.id);
+  if(a==='div'){const q=pById(S.sel);if(q)q.div=Math.max(0,r2(parseFloat(String(el.value).replace(',','.'))||0))}
+  else if(a==='date'){if(el.value)S.date=el.value}
+  else if(a==='unent'&&p)p.pen[UNENT]=el.checked?1:0;
+  else if(a==='rename'&&p){const v=el.value.trim();if(v)p.name=v}
+  else if(a==='guest'&&p)p.guest=el.checked;
+  else if(a==='price'){const v=parseFloat(String(el.value).replace(',','.'));if(v>=0)S[el.dataset.k][+el.dataset.i]=v}
+  else return;
+  save();render();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newName')document.querySelector('[data-a=addp]').click()});
+
+render();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
