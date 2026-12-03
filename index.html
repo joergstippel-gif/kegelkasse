@@ -128,14 +128,14 @@ details{margin-top:8px}summary{cursor:pointer;font-weight:600;padding:12px 4px;m
       <button class="btn alt" data-a="text">Als Text teilen</button>
     </div>
     <div class="scroll" id="abr"></div>
-    <p class="hint">Wer „fehlt“, zahlt den Schnitt: Summe aller Strafen und Spiele geteilt durch die Anzahl der anwesenden Kegler. Eine „Alle Neun“ zahlen alle anderen Anwesenden, der Werfer nicht.</p>
+    <p class="hint">Mitglieder auf „Fehlt“ oder „Frei“ zahlen den Schnitt, Gäste nicht. Schnitt = Summe aller Strafen und Spiele geteilt durch die Anzahl der anwesenden Kegler. Eine „Alle Neun“ zahlen alle anderen Anwesenden, der Werfer nicht.</p>
   </section>
 
   <section class="view" id="v-abend">
     <h2>Datum</h2>
     <div class="card"><div class="erow"><input type="date" id="date" data-a="date"></div></div>
     <h2>Wer ist da?</h2>
-    <p class="hint">Da = kegelt mit · Fehlt = zahlt den Schnitt · Frei = zahlt nichts (z. B. Gast nicht da)</p>
+    <p class="hint">Da = kegelt mit · Fehlt / Frei = Mitglied zahlt den Schnitt · Gäste, die nicht da sind, zahlen nichts</p>
     <div class="card" id="att"></div>
     <details id="memBox"><summary>Mitglieder bearbeiten</summary><div class="card" id="mem"></div></details>
     <details><summary>Preise</summary><div class="card" id="prices"></div></details>
@@ -162,6 +162,7 @@ const UNENT=9,NEUN=7;
 const KEY='kegelkasse-v1';
 const DEF=[];
 const STL={da:'Da',fehlt:'Fehlt',frei:'Frei'};
+const zahltSchnitt=p=>p.status!=='da'&&!p.guest;
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 let uid=Date.now();
@@ -190,7 +191,7 @@ function calc(){
   const anzahl=S.players.filter(p=>p.status==='da').length;
   const spiel=r2(rows.reduce((a,r)=>a+r.summe,0));
   const schnitt=anzahl?r2(spiel/anzahl):0;
-  rows.forEach(r=>{r.schnitt=r.p.status==='fehlt'?schnitt:0;r.zahlen=r2(r.summe+r.schnitt);r.anteil=spiel?r.summe/spiel:0});
+  rows.forEach(r=>{r.schnitt=zahltSchnitt(r.p)?schnitt:0;r.zahlen=r2(r.summe+r.schnitt);r.anteil=spiel?r.summe/spiel:0});
   return{rows,anzahl,spiel,schnitt,gesamt:r2(rows.reduce((a,r)=>a+r.zahlen,0))};
 }
 const present=()=>S.players.filter(p=>p.status==='da');
@@ -224,7 +225,7 @@ function renderT(c){
 function renderA(c){
   $('figs').innerHTML=`<div class="fig big"><small>Gesamt zu zahlen</small><b>${eur(c.gesamt)}</b></div><div class="fig"><small>Strafen + Spiele</small><b>${eur(c.spiel)}</b></div><div class="fig"><small>Anzahl Kegler</small><b>${c.anzahl}</b></div><div class="fig"><small>Schnitt</small><b>${eur(c.schnitt)}</b></div>`;
   const rows=c.rows.filter(r=>r.p.status!=='frei'||r.zahlen);
-  $('abr').innerHTML=`<table><thead><tr><th>Name</th><th>Strafen</th><th>Spiele</th><th>Summe</th><th>Schnitt</th><th>Zu zahlen</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.p.name)}${r.p.status==='fehlt'?' <small style="color:var(--mut)">(fehlt)</small>':''}</td><td>${eur(r.oben)}</td><td>${eur(r.unten)}</td><td>${eur(r.summe)}</td><td>${r.schnitt?eur(r.schnitt):'–'}</td><td><b>${eur(r.zahlen)}</b></td></tr>`).join('')}<tr class="sum"><td>Gesamt</td><td></td><td></td><td>${eur(c.spiel)}</td><td></td><td>${eur(c.gesamt)}</td></tr></tbody></table>`;
+  $('abr').innerHTML=`<table><thead><tr><th>Name</th><th>Strafen</th><th>Spiele</th><th>Summe</th><th>Schnitt</th><th>Zu zahlen</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.p.name)}${r.p.status!=='da'?` <small style="color:var(--mut)">(${r.p.status})</small>`:''}</td><td>${eur(r.oben)}</td><td>${eur(r.unten)}</td><td>${eur(r.summe)}</td><td>${r.schnitt?eur(r.schnitt):'–'}</td><td><b>${eur(r.zahlen)}</b></td></tr>`).join('')}<tr class="sum"><td>Gesamt</td><td></td><td></td><td>${eur(c.spiel)}</td><td></td><td>${eur(c.gesamt)}</td></tr></tbody></table>`;
 }
 
 function renderE(){
@@ -309,7 +310,7 @@ function buildXlsx(){
     p.games.forEach((v,i)=>{if(v)num(3+i,q,v)});
     fx(7,q,`B${q}+`+S.gamePrice.map((g,i)=>`${COL(3+i)}${q}*${COL(3+i)}$${h}`).join('+'),R.unten,2);
     fx(8,q,`L${4+k}`,R.oben,2);fx(9,q,`H${q}+I${q}`,R.summe,2);
-    if(p.status==='fehlt')fx(10,q,'ROUND($Q$5,2)',R.schnitt,2);else num(10,q,0,2);
+    if(zahltSchnitt(p))fx(10,q,'ROUND($Q$5,2)',R.schnitt,2);else num(10,q,0,2);
     fx(11,q,`IF($J$${t}=0,0,J${q}/$J$${t})`,R.anteil,5);fx(12,q,`J${q}+K${q}`,R.zahlen,2);
     str(13,q,p.status==='fehlt'?'fehlt':p.status==='da'?'da':'frei')});
   str(8,t,'GESAMT:',1);fx(9,t,`SUM(J${h+1}:J${t-1})`,c.spiel,4);fx(12,t,`SUM(M${h+1}:M${t-1})`,c.gesamt,4);
@@ -344,7 +345,7 @@ async function shareXlsx(){
 function summaryText(){
   const c=calc();
   return [`Kegeln ${deDate(S.date)}`,`Kegler: ${c.anzahl} · Schnitt: ${eur(c.schnitt)}`,'',
-    ...c.rows.filter(r=>r.zahlen).map(r=>`${r.p.name}${r.p.status==='fehlt'?' (fehlt)':''}: ${eur(r.zahlen)}`),'',`Gesamt: ${eur(c.gesamt)}`].join('\n');
+    ...c.rows.filter(r=>r.zahlen).map(r=>`${r.p.name}${r.p.status!=='da'?` (${r.p.status})`:''}: ${eur(r.zahlen)}`),'',`Gesamt: ${eur(c.gesamt)}`].join('\n');
 }
 async function shareText(){
   const t=summaryText();
